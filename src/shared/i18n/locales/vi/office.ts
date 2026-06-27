@@ -94,6 +94,6 @@ export default {
     statusTodo: "Cần làm",
     statusDoing: "Đang làm",
     statusDone: "Xong",
-    boardNear: "Bấm để mở",
+    boardNear: "Nhấn E (hoặc bấm) để mở",
   },
 } as const;

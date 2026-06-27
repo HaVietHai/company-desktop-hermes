@@ -204,6 +204,7 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
           onOpenBoard={() => setShowBoard(true)}
           boardLabel={t("office.meeting.board")}
           nearHint={t("office.meeting.boardNear")}
+          paused={showBoard}
         />
       </div>
       <aside className="meeting-panel">
