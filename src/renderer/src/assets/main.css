@@ -7567,6 +7567,173 @@ body {
   color: var(--error);
 }
 
+.agents-create-id-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono, monospace);
+}
+
+.agents-header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Agent classes ("chức nghiệp") modal */
+.classes-modal {
+  width: min(640px, 92vw);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.classes-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.classes-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.classes-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.classes-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.classes-empty {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 10px 0;
+}
+
+.classes-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 6px;
+}
+
+.classes-row-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+
+.classes-row-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.classes-row-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.classes-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.classes-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.classes-persona {
+  resize: vertical;
+  min-height: 56px;
+  font-family: var(--font-sans);
+}
+
+.classes-skill-list {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+}
+
+.classes-skill-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.classes-skill-name {
+  flex: 1;
+}
+
+.classes-skill-cat {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  letter-spacing: 0.4px;
+}
+
+.classes-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.classes-apply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.classes-apply-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.classes-apply-row .input {
+  flex: 1;
+  min-width: 140px;
+}
+
 .agents-create-actions {
   display: flex;
   gap: 8px;
@@ -7647,10 +7814,16 @@ body {
 }
 
 /* Edit button — always visible top-right, opens the profile modal. */
-.agents-card-edit {
+.agents-card-actions {
   position: absolute;
   top: 10px;
   right: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 1;
+}
+
+.agents-card-edit {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7668,6 +7841,50 @@ body {
   color: var(--text-primary);
   border-color: var(--border-bright);
   background: var(--bg-tertiary);
+}
+
+.agents-card-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.agents-card-delete:hover {
+  color: var(--error);
+  border-color: var(--error);
+  background: var(--bg-tertiary);
+}
+
+.agents-card-ceo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 10px;
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  vertical-align: middle;
+}
+
+.profile-modal-role {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
 }
 
 /* Shared animated modal primitive. Radix handles portal/focus, Motion handles
@@ -8492,29 +8709,6 @@ body {
 
 .agents-card-gateway-on {
   color: var(--success);
-}
-
-.agents-card-delete {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition);
-  opacity: 0;
-}
-
-.agents-card:hover .agents-card-delete {
-  opacity: 1;
-}
-
-.agents-card-delete:hover {
-  color: var(--error);
-  background: var(--error-bg);
 }
 
 .agents-card-confirm-delete {

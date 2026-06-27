@@ -34,7 +34,20 @@ import { listModels, addModel, removeModel, updateModel } from "../models";
 import { validateChatReadiness } from "../validation";
 import { runConfigHealthCheck, autoFixIssue, readConfigFixLog, type IssueCode } from "../config-health";
 import { listProfiles, createProfile, deleteProfile, setActiveProfile } from "../profiles";
-import { setProfileColor, setProfileAvatar, removeProfileAvatar } from "../profile-meta";
+import {
+  setProfileColor,
+  setProfileAvatar,
+  removeProfileAvatar,
+  setProfileDisplayName,
+} from "../profile-meta";
+import {
+  listClasses,
+  saveClass,
+  deleteClass,
+  applyClassToProfile,
+  type AgentClass,
+} from "../classes";
+import { getCeo, setCeo } from "../roles";
 import { createWallet, deleteWallet, importWallet, listWallets, renameWallet } from "../wallet-store";
 import { getTokenBalances } from "../wallet-balances";
 import type { ImportWalletInput } from "../../shared/wallets";
@@ -1381,6 +1394,31 @@ export function registerIpcHandlers(context: IpcContext): void {
   );
   ipcMain.handle("remove-profile-avatar", (_event, name: string) =>
     removeProfileAvatar(name),
+  );
+  ipcMain.handle(
+    "set-profile-display-name",
+    (_event, name: string, displayName: string) =>
+      setProfileDisplayName(name, displayName),
+  );
+
+  // Agent classes ("chức nghiệp") — global, reusable skill/model/persona bundles.
+  ipcMain.handle("list-classes", () => listClasses());
+  ipcMain.handle(
+    "save-class",
+    (_event, input: Partial<AgentClass> & { displayName: string }) =>
+      saveClass(input),
+  );
+  ipcMain.handle("delete-class", (_event, id: string) => deleteClass(id));
+  ipcMain.handle(
+    "apply-class-to-profile",
+    (_event, classId: string, profile: string) =>
+      applyClassToProfile(classId, profile),
+  );
+
+  // Agent roles (CEO permission layer).
+  ipcMain.handle("get-ceo", () => getCeo());
+  ipcMain.handle("set-ceo", (_event, profile: string | null) =>
+    setCeo(profile),
   );
 
   // Profile wallets are desktop-local and profile-scoped. The renderer only

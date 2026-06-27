@@ -2,7 +2,7 @@ import { execFileSync } from "child_process";
 import { join } from "path";
 import { homedir } from "os";
 import { promises as fs } from "fs";
-import { existsSync } from "fs";
+import { existsSync, rmSync } from "fs";
 import {
   HERMES_HOME,
   HERMES_PYTHON,
@@ -18,6 +18,7 @@ import {
 } from "./utils";
 import { HIDDEN_SUBPROCESS_OPTIONS } from "./process-options";
 import { readProfileMeta, defaultColorForName } from "./profile-meta";
+import { closeDbConnection } from "./db";
 
 const PROFILES_DIR = join(HERMES_HOME, "profiles");
 
@@ -34,6 +35,8 @@ function commandErrorMessage(err: unknown): string {
 
 export interface ProfileInfo {
   name: string;
+  /** Human-friendly label (may contain diacritics); falls back to `name`. */
+  displayName: string;
   path: string;
   isDefault: boolean;
   isActive: boolean;
@@ -149,6 +152,7 @@ export async function listProfiles(): Promise<ProfileInfo[]> {
 
   profiles.push({
     name: "default",
+    displayName: defaultMeta.displayName || "default",
     path: HERMES_HOME,
     isDefault: true,
     isActive: activeName === "default",
@@ -191,6 +195,7 @@ export async function listProfiles(): Promise<ProfileInfo[]> {
 
         return {
           name,
+          displayName: meta.displayName || name,
           path: profilePath,
           isDefault: false,
           isActive: activeName === name,
@@ -260,6 +265,14 @@ export function deleteProfile(name: string): {
     return { success: false, error: PROFILE_NAME_ERROR };
   }
 
+  const dir = join(PROFILES_DIR, name);
+
+  // Release our cached SQLite handle on the active profile's state.db before
+  // the CLI removes the directory. On Windows an open file handle blocks the
+  // delete (WinError 32: file in use). Reopened lazily on next DB access.
+  closeDbConnection();
+
+  let cliError: string | undefined;
   try {
     execFileSync(
       HERMES_PYTHON,
@@ -277,10 +290,35 @@ export function deleteProfile(name: string): {
         ...HIDDEN_SUBPROCESS_OPTIONS,
       },
     );
-    return { success: true };
   } catch (err) {
-    return { success: false, error: commandErrorMessage(err) };
+    // The CLI still stops the gateway and resets the active profile; it may
+    // only fail to physically remove the directory (e.g. a transient AV/indexer
+    // lock on freshly-written files). We finish the removal below.
+    cliError = commandErrorMessage(err);
   }
+
+  // Finish/verify directory removal, retrying the transient Windows locks
+  // (EBUSY/EPERM → WinError 32) that the one-shot CLI delete can hit.
+  if (existsSync(dir)) {
+    try {
+      rmSync(dir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 300,
+      });
+    } catch (err) {
+      return { success: false, error: cliError || (err as Error).message };
+    }
+  }
+
+  if (existsSync(dir)) {
+    return {
+      success: false,
+      error: cliError || "Could not remove the profile directory.",
+    };
+  }
+  return { success: true };
 }
 
 export function setActiveProfile(name: string): void {

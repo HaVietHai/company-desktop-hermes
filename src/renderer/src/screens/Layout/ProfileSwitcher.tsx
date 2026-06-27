@@ -6,6 +6,7 @@ import { useProfileModal } from "../../components/profile/ProfileModalContext";
 
 interface ProfileInfo {
   name: string;
+  displayName?: string;
   isDefault: boolean;
   isActive: boolean;
   model: string;
@@ -133,7 +134,7 @@ export default function ProfileSwitcher({
                     </div>
                     <span className="profile-menu-info">
                       <span className="profile-menu-name">
-                        {active.name}
+                        {active.displayName ?? active.name}
                         {active.isDefault && (
                           <span className="profile-menu-tag">
                             {t("agents.defaultTag")}
@@ -169,7 +170,7 @@ export default function ProfileSwitcher({
                           />
                           <span className="profile-menu-info">
                             <span className="profile-menu-name">
-                              {p.name}
+                              {p.displayName ?? p.name}
                               {p.isDefault && (
                                 <span className="profile-menu-tag">
                                   {t("agents.defaultTag")}

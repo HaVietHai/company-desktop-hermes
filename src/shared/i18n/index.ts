@@ -245,6 +245,29 @@ import installTr from "./locales/tr/install";
 import constantsTr from "./locales/tr/constants";
 import kanbanTr from "./locales/tr/kanban";
 import diagnoseTr from "./locales/tr/diagnose";
+import commonVi from "./locales/vi/common";
+import navigationVi from "./locales/vi/navigation";
+import discoverVi from "./locales/vi/discover";
+import welcomeVi from "./locales/vi/welcome";
+import setupVi from "./locales/vi/setup";
+import chatVi from "./locales/vi/chat";
+import settingsVi from "./locales/vi/settings";
+import toolsVi from "./locales/vi/tools";
+import sessionsVi from "./locales/vi/sessions";
+import modelsVi from "./locales/vi/models";
+import providersVi from "./locales/vi/providers";
+import officeVi from "./locales/vi/office";
+import errorsVi from "./locales/vi/errors";
+import schedulesVi from "./locales/vi/schedules";
+import skillsVi from "./locales/vi/skills";
+import gatewayVi from "./locales/vi/gateway";
+import agentsVi from "./locales/vi/agents";
+import soulVi from "./locales/vi/soul";
+import memoryVi from "./locales/vi/memory";
+import installVi from "./locales/vi/install";
+import constantsVi from "./locales/vi/constants";
+import kanbanVi from "./locales/vi/kanban";
+import diagnoseVi from "./locales/vi/diagnose";
 
 export const resources = {
   en: {
@@ -525,6 +548,33 @@ export const resources = {
       constants: constantsTr,
       kanban: kanbanTr,
       diagnose: diagnoseTr,
+    },
+  },
+  vi: {
+    translation: {
+      common: commonVi,
+      navigation: navigationVi,
+      discover: discoverVi,
+      welcome: welcomeVi,
+      setup: setupVi,
+      chat: chatVi,
+      settings: settingsVi,
+      tools: toolsVi,
+      sessions: sessionsVi,
+      models: modelsVi,
+      providers: providersVi,
+      office: officeVi,
+      errors: errorsVi,
+      schedules: schedulesVi,
+      skills: skillsVi,
+      gateway: gatewayVi,
+      agents: agentsVi,
+      soul: soulVi,
+      memory: memoryVi,
+      install: installVi,
+      constants: constantsVi,
+      kanban: kanbanVi,
+      diagnose: diagnoseVi,
     },
   },
 } satisfies Resource;

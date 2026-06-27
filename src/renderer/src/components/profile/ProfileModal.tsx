@@ -17,6 +17,7 @@ import { PROFILE_COLORS } from "../../../../shared/profileColors";
 import { fileToAvatarDataUrl } from "../../utils/imageResize";
 import { useI18n } from "../useI18n";
 import Soul from "../../screens/Soul/Soul";
+import Tools from "../../screens/Tools/Tools";
 import { MemoryEntries } from "../../screens/Memory/MemoryEntries";
 import type { MemoryData } from "../../screens/Memory/types";
 import { AppModal, AppModalTitle } from "../modal/AppModal";
@@ -25,6 +26,7 @@ import ProfileWalletPane from "./ProfileWalletPane";
 /** Mirrors the entry shape returned by `window.hermesAPI.listProfiles()`. */
 interface ProfileInfo {
   name: string;
+  displayName?: string;
   path: string;
   isDefault: boolean;
   isActive: boolean;
@@ -53,6 +55,7 @@ export interface ProfileModalProps {
 type ProfileSection =
   | "profile"
   | "persona"
+  | "capabilities"
   | "agentMemory"
   | "wallet"
   | "advanced";
@@ -70,6 +73,11 @@ const PROFILE_SECTIONS: ReadonlyArray<{
 }> = [
   { id: "profile", labelKey: "agents.sectionProfile", Icon: User },
   { id: "persona", labelKey: "agents.sectionPersona", Icon: Sparkles },
+  {
+    id: "capabilities",
+    labelKey: "agents.sectionCapabilities",
+    Icon: Puzzle,
+  },
   { id: "agentMemory", labelKey: "agents.sectionAgentMemory", Icon: Database },
   { id: "wallet", labelKey: "agents.sectionWallet", Icon: Wallet },
   { id: "advanced", labelKey: "agents.sectionAdvanced", Icon: Settings },
@@ -98,16 +106,29 @@ export default function ProfileModal({
   const [memoryLoading, setMemoryLoading] = useState(false);
   const [memoryError, setMemoryError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [ceo, setCeo] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const list = await window.hermesAPI.listProfiles();
+      const [list, ceoName] = await Promise.all([
+        window.hermesAPI.listProfiles(),
+        window.hermesAPI.getCeo(),
+      ]);
       setProfile(list.find((p) => p.name === name) ?? null);
+      setCeo(ceoName);
     } catch {
       /* keep last-known profile */
     }
   }, [name]);
+
+  async function handleToggleCeo(): Promise<void> {
+    if (!profile) return;
+    const next = ceo === profile.name ? null : profile.name;
+    await window.hermesAPI.setCeo(next);
+    setCeo(next);
+    onChanged?.();
+  }
 
   useEffect(() => {
     load();
@@ -252,7 +273,7 @@ export default function ProfileModal({
             id="profile-modal-title"
             className="profile-modal-title"
           >
-            {profile ? profile.name : name}
+            {profile ? (profile.displayName ?? profile.name) : name}
           </AppModalTitle>
         </div>
         <button
@@ -300,7 +321,9 @@ export default function ProfileModal({
                   </div>
                   <div className="profile-modal-identity-meta">
                     <div className="profile-modal-name-row">
-                      <span className="profile-modal-name">{profile.name}</span>
+                      <span className="profile-modal-name">
+                        {profile.displayName ?? profile.name}
+                      </span>
                       {profile.isDefault && (
                         <span className="profile-modal-tag">
                           {t("agents.defaultTag")}
@@ -376,6 +399,12 @@ export default function ProfileModal({
               </div>
             )}
 
+            {section === "capabilities" && profile && (
+              <div className="profile-modal-pane">
+                <Tools profile={profile.name} visible />
+              </div>
+            )}
+
             {section === "agentMemory" && (
               <div className="profile-modal-pane profile-modal-memory-pane">
                 {memoryLoading && !memoryData ? (
@@ -400,6 +429,24 @@ export default function ProfileModal({
 
             {section === "advanced" && (
               <div className="profile-modal-pane">
+                <div className="profile-modal-role">
+                  <span className="profile-modal-label">
+                    {t("agents.roleTitle")}
+                  </span>
+                  <p className="profile-modal-danger-info">
+                    {t("agents.ceoHint")}
+                  </p>
+                  <button
+                    className={`btn btn-sm ${
+                      ceo === profile.name ? "btn-secondary" : "btn-primary"
+                    }`}
+                    onClick={handleToggleCeo}
+                  >
+                    {ceo === profile.name
+                      ? t("agents.removeCeo")
+                      : t("agents.makeCeo")}
+                  </button>
+                </div>
                 {profile.isDefault ? (
                   <p className="profile-modal-danger-info">
                     {t("agents.defaultNotDeletable")}

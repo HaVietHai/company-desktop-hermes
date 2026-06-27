@@ -23,4 +23,14 @@ export default {
   installedBadge: "Installed",
   installing: "Installing...",
   install: "Install",
+  groups: {
+    media: "Media & Social",
+    content: "Content & Creative",
+    code: "Code & Software",
+    design: "Design & UI/UX",
+    game: "Games",
+    productivity: "Productivity",
+    ai: "AI Agents",
+    other: "Other",
+  },
 } as const;

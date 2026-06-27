@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { t, getLocaleDirection } from "./index";
+import { t, getLocaleDirection, resources } from "./index";
 
 describe("shared i18n", () => {
   it("returns English text by default", () => {
@@ -28,6 +28,22 @@ describe("shared i18n", () => {
 
   it("returns pl text when available", () => {
     expect(t("welcome.title", "pl")).toBe("Witamy w Hermes");
+  });
+
+  it("returns vi text when available", () => {
+    expect(t("welcome.title", "vi")).toBe("Chào mừng đến với Hermes One");
+  });
+
+  it("vi defines the same translation keys as en", () => {
+    const keyPaths = (node: unknown, prefix = ""): string[] => {
+      if (typeof node !== "object" || node === null) return [prefix];
+      return Object.entries(node).flatMap(([key, value]) =>
+        keyPaths(value, prefix ? `${prefix}.${key}` : key),
+      );
+    };
+    const enKeys = keyPaths(resources.en.translation).sort();
+    const viKeys = keyPaths(resources.vi.translation).sort();
+    expect(viKeys).toEqual(enKeys);
   });
 
   it("returns he text when available", () => {

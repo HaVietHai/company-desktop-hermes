@@ -1,6 +1,7 @@
 import type { AppLocale } from "../shared/i18n/types";
 import type { Attachment } from "../shared/attachments";
 import type { SessionModelOverride } from "../shared/model-override";
+import type { AgentClass } from "../shared/agentClass";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
 import type { DesktopSessionLocalError } from "../shared/session-continuation";
 import type {
@@ -586,6 +587,7 @@ interface HermesAPI {
   listProfiles: () => Promise<
     Array<{
       name: string;
+      displayName?: string;
       path: string;
       isDefault: boolean;
       isActive: boolean;
@@ -619,6 +621,25 @@ interface HermesAPI {
   ) => Promise<{ success: boolean; error?: string }>;
   removeProfileAvatar: (
     name: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  setProfileDisplayName: (
+    name: string,
+    displayName: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  listClasses: () => Promise<AgentClass[]>;
+  saveClass: (
+    input: Partial<AgentClass> & { displayName: string },
+  ) => Promise<{ success: boolean; error?: string; class?: AgentClass }>;
+  deleteClass: (
+    id: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  applyClassToProfile: (
+    classId: string,
+    profile: string,
+  ) => Promise<{ success: boolean; error?: string; failedSkills?: string[] }>;
+  getCeo: () => Promise<string | null>;
+  setCeo: (
+    profile: string | null,
   ) => Promise<{ success: boolean; error?: string }>;
   listWallets: (profile?: string) => Promise<ProfileWallet[]>;
   createWallet: (

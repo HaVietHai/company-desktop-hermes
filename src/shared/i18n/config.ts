@@ -13,6 +13,7 @@ export const APP_LOCALES: AppLocale[] = [
   "pt-BR",
   "pt-PT",
   "tr",
+  "vi",
   "zh-CN",
   "zh-TW",
 ];

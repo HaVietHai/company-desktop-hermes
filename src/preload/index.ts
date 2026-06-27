@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { AppLocale } from "../shared/i18n/types";
 import type { Attachment } from "../shared/attachments";
 import type { SessionModelOverride } from "../shared/model-override";
+import type { AgentClass } from "../shared/agentClass";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
 import type { DesktopSessionLocalError } from "../shared/session-continuation";
 import type {
@@ -749,6 +750,7 @@ const hermesAPI = {
   listProfiles: (): Promise<
     Array<{
       name: string;
+      displayName?: string;
       path: string;
       isDefault: boolean;
       isActive: boolean;
@@ -793,6 +795,39 @@ const hermesAPI = {
     name: string,
   ): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke("remove-profile-avatar", name),
+
+  setProfileDisplayName: (
+    name: string,
+    displayName: string,
+  ): Promise<{ success: boolean; error?: string }> =>
+    ipcRenderer.invoke("set-profile-display-name", name, displayName),
+
+  // Agent classes ("chức nghiệp")
+  listClasses: (): Promise<AgentClass[]> => ipcRenderer.invoke("list-classes"),
+
+  saveClass: (
+    input: Partial<AgentClass> & { displayName: string },
+  ): Promise<{ success: boolean; error?: string; class?: AgentClass }> =>
+    ipcRenderer.invoke("save-class", input),
+
+  deleteClass: (
+    id: string,
+  ): Promise<{ success: boolean; error?: string }> =>
+    ipcRenderer.invoke("delete-class", id),
+
+  applyClassToProfile: (
+    classId: string,
+    profile: string,
+  ): Promise<{ success: boolean; error?: string; failedSkills?: string[] }> =>
+    ipcRenderer.invoke("apply-class-to-profile", classId, profile),
+
+  // Agent roles (CEO)
+  getCeo: (): Promise<string | null> => ipcRenderer.invoke("get-ceo"),
+
+  setCeo: (
+    profile: string | null,
+  ): Promise<{ success: boolean; error?: string }> =>
+    ipcRenderer.invoke("set-ceo", profile),
 
   listWallets: (profile?: string): Promise<ProfileWallet[]> =>
     ipcRenderer.invoke("list-wallets", profile),

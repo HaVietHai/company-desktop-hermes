@@ -15,11 +15,17 @@ export interface ProfileMeta {
   color?: string;
   /** Avatar image as a data URL. When unset, a letter avatar is shown. */
   avatar?: string;
+  /**
+   * Human-friendly display name (may contain diacritics, spaces, mixed case).
+   * The profile's on-disk id/slug stays ASCII; this is what the UI shows.
+   */
+  displayName?: string;
 }
 
 const META_FILE = "profile-meta.json";
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const MAX_DISPLAY_NAME_LEN = 80;
 // Avatars are downscaled client-side; cap the stored data URL defensively.
 const MAX_AVATAR_BYTES = 1_500_000;
 
@@ -41,6 +47,10 @@ export async function readProfileMeta(name: string): Promise<ProfileMeta> {
       parsed.avatar.startsWith("data:image/")
     ) {
       meta.avatar = parsed.avatar;
+    }
+    if (typeof parsed.displayName === "string") {
+      const trimmed = parsed.displayName.trim();
+      if (trimmed) meta.displayName = trimmed.slice(0, MAX_DISPLAY_NAME_LEN);
     }
     return meta;
   } catch {
@@ -71,6 +81,22 @@ export async function setProfileColor(
   }
   try {
     await writeProfileMeta(name, { color });
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+}
+
+export async function setProfileDisplayName(
+  name: string,
+  displayName: string,
+): Promise<{ success: boolean; error?: string }> {
+  const trimmed = typeof displayName === "string" ? displayName.trim() : "";
+  try {
+    // Empty clears the override (UI falls back to the slug/id).
+    await writeProfileMeta(name, {
+      displayName: trimmed ? trimmed.slice(0, MAX_DISPLAY_NAME_LEN) : undefined,
+    });
     return { success: true };
   } catch (err) {
     return { success: false, error: (err as Error).message };

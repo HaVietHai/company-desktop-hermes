@@ -3,6 +3,11 @@ import toast from "react-hot-toast";
 import { Search, X, Download, Trash, Refresh } from "../../assets/icons";
 import { AgentMarkdown } from "../../components/AgentMarkdown";
 import { useI18n } from "../../components/useI18n";
+import {
+  categoryToGroup,
+  SKILL_GROUP_ORDER,
+  type SkillGroupKey,
+} from "./skillGroups";
 
 interface InstalledSkill {
   name: string;
@@ -41,6 +46,7 @@ function Skills({
   const [bundledSkills, setBundledSkills] = useState<BundledSkill[]>([]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [groupFilter, setGroupFilter] = useState<SkillGroupKey | null>(null);
   const [loading, setLoading] = useState(true);
   const [detailSkill, setDetailSkill] = useState<InstalledSkill | null>(null);
   const [detailContent, setDetailContent] = useState("");
@@ -109,8 +115,17 @@ function Skills({
     installedSkills.map((s) => s.name.toLowerCase()),
   );
 
+  // Meta-groups present among installed skills (canonical order, non-empty only)
+  const installedGroups = SKILL_GROUP_ORDER.filter((g) =>
+    installedSkills.some((s) => categoryToGroup(s.category) === g),
+  );
+  // Ignore a stale filter pointing at a group that no longer has any skills
+  const activeGroup =
+    groupFilter && installedGroups.includes(groupFilter) ? groupFilter : null;
+
   // Filter logic
   const filteredInstalled = installedSkills.filter((s) => {
+    if (activeGroup && categoryToGroup(s.category) !== activeGroup) return false;
     if (search) {
       const q = search.toLowerCase();
       return (
@@ -287,6 +302,27 @@ function Skills({
           </>
         )}
       </div>
+
+      {/* Group filter pills (installed tab) */}
+      {tab === "installed" && installedGroups.length > 1 && (
+        <div className="skills-category-pills">
+          <button
+            className={`skills-pill ${activeGroup === null ? "active" : ""}`}
+            onClick={() => setGroupFilter(null)}
+          >
+            {t("skills.all")}
+          </button>
+          {installedGroups.map((g) => (
+            <button
+              key={g}
+              className={`skills-pill ${activeGroup === g ? "active" : ""}`}
+              onClick={() => setGroupFilter(activeGroup === g ? null : g)}
+            >
+              {t(`skills.groups.${g}`)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Category filter pills (browse tab only) */}
       {tab === "browse" && categories.length > 0 && (

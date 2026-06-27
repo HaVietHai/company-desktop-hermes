@@ -25,6 +25,9 @@ pnpm-debug.log*
 # ESLint cache
 .eslintcache
 
+# CodeGraph local semantic index (dev tooling, rebuilt locally)
+.codegraph/
+
 # Local isolated Hermes homes for development/tests
 .sandbox/
 

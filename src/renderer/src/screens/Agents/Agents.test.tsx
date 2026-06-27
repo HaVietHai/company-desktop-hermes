@@ -57,12 +57,14 @@ function installHermesAPI(): {
   createProfile: ReturnType<typeof vi.fn>;
   deleteProfile: ReturnType<typeof vi.fn>;
   setActiveProfile: ReturnType<typeof vi.fn>;
+  getCeo: ReturnType<typeof vi.fn>;
 } {
   const api = {
     listProfiles: vi.fn(),
     createProfile: vi.fn(),
     deleteProfile: vi.fn(),
     setActiveProfile: vi.fn(),
+    getCeo: vi.fn().mockResolvedValue(null),
   };
   Object.defineProperty(window, "hermesAPI", {
     configurable: true,

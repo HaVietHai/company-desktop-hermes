@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
-import { Plus, ChatBubble, Pencil } from "../../assets/icons";
+import { Plus, ChatBubble, Pencil, Puzzle, Trash } from "../../assets/icons";
+import ClassesModal from "../../components/classes/ClassesModal";
 import ProfileAvatar from "../../components/common/ProfileAvatar";
 import { useI18n } from "../../components/useI18n";
 import { useProfileModal } from "../../components/profile/ProfileModalContext";
+import { slugifyProfileName } from "../../../../shared/profileSlug";
 
 interface ProfileInfo {
   name: string;
+  displayName?: string;
   path: string;
   isDefault: boolean;
   isActive: boolean;
@@ -37,12 +40,18 @@ function Agents({
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [cloneConfig, setCloneConfig] = useState(true);
+  const [showClasses, setShowClasses] = useState(false);
+  const [ceo, setCeo] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   const loadProfiles = useCallback(async (): Promise<void> => {
-    const list = await window.hermesAPI.listProfiles();
+    const [list, ceoName] = await Promise.all([
+      window.hermesAPI.listProfiles(),
+      window.hermesAPI.getCeo(),
+    ]);
     setProfiles(list);
+    setCeo(ceoName);
     setLoading(false);
   }, []);
 
@@ -51,11 +60,19 @@ function Agents({
   }, [loadProfiles]);
 
   async function handleCreate(): Promise<void> {
-    const name = newName.trim().toLowerCase();
-    if (!name) return;
+    const displayName = newName.trim();
+    const slug = slugifyProfileName(displayName);
+    if (!slug) {
+      setError(t("agents.nameInvalid"));
+      return;
+    }
     setCreating(true);
     setError("");
-    const result = await window.hermesAPI.createProfile(name, cloneConfig);
+    const result = await window.hermesAPI.createProfile(slug, cloneConfig);
+    // Keep the accented label; the slug stays the on-disk id.
+    if (result.success && displayName !== slug) {
+      await window.hermesAPI.setProfileDisplayName(slug, displayName);
+    }
     setCreating(false);
     if (result.success) {
       setShowCreate(false);
@@ -78,6 +95,17 @@ function Agents({
     await window.hermesAPI.setActiveProfile(name);
     onChatWith(name);
     loadProfiles();
+  }
+
+  async function handleDelete(name: string): Promise<void> {
+    if (!window.confirm(t("agents.deleteProfileConfirm"))) return;
+    const result = await window.hermesAPI.deleteProfile(name);
+    if (result.success) {
+      if (activeProfile === name) onSelectProfile("default");
+      loadProfiles();
+    } else {
+      setError(result.error || t("agents.deleteFailed"));
+    }
   }
 
   function providerLabel(provider: string): string {
@@ -103,14 +131,29 @@ function Agents({
           <h2 className="agents-title">{t("agents.title")}</h2>
           <p className="agents-subtitle">{t("agents.subtitle")}</p>
         </div>
-        <button
-          className="btn btn-primary btn-sm"
-          onClick={() => setShowCreate(true)}
-        >
-          <Plus size={14} />
-          {t("agents.newAgent")}
-        </button>
+        <div className="agents-header-actions">
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => setShowClasses(true)}
+          >
+            <Puzzle size={14} />
+            {t("agents.classes.button")}
+          </button>
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={() => setShowCreate(true)}
+          >
+            <Plus size={14} />
+            {t("agents.newAgent")}
+          </button>
+        </div>
       </div>
+
+      <ClassesModal
+        open={showClasses}
+        onOpenChange={setShowClasses}
+        profiles={profiles}
+      />
 
       {showCreate && (
         <div className="agents-create">
@@ -118,16 +161,19 @@ function Agents({
             className="input"
             placeholder={t("agents.namePlaceholder")}
             value={newName}
+            maxLength={80}
             onChange={(e) => {
-              const v = e.target.value
-                .toLowerCase()
-                .replace(/[^a-z0-9_-]/g, "");
-              setNewName(v);
+              setNewName(e.target.value);
               setError("");
             }}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             autoFocus
           />
+          {newName.trim() && (
+            <div className="agents-create-id-hint">
+              {t("agents.idHint", { id: slugifyProfileName(newName.trim()) })}
+            </div>
+          )}
           <label className="agents-create-clone">
             <input
               type="checkbox"
@@ -174,24 +220,42 @@ function Agents({
               if (e.key === "Enter") handleSelect(p.name);
             }}
           >
-            <button
-              type="button"
-              className="agents-card-edit"
-              title={t("agents.editAppearance")}
-              aria-label={t("agents.editAppearance")}
-              onClick={(e) => {
-                e.stopPropagation();
-                setError("");
-                openProfile(p.name, {
-                  onChanged: loadProfiles,
-                  onDeleted: (n) => {
-                    if (activeProfile === n) onSelectProfile("default");
-                  },
-                });
-              }}
-            >
-              <Pencil size={14} />
-            </button>
+            <div className="agents-card-actions">
+              <button
+                type="button"
+                className="agents-card-edit"
+                title={t("agents.editAppearance")}
+                aria-label={t("agents.editAppearance")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setError("");
+                  openProfile(p.name, {
+                    onChanged: loadProfiles,
+                    onDeleted: (n) => {
+                      if (activeProfile === n) onSelectProfile("default");
+                    },
+                  });
+                }}
+              >
+                <Pencil size={14} />
+              </button>
+              {/* Delete — hidden for the default profile and when this is the
+                  last remaining agent (must always keep at least one). */}
+              {profiles.length > 1 && !p.isDefault && (
+                <button
+                  type="button"
+                  className="agents-card-delete"
+                  title={t("agents.deleteTitle")}
+                  aria-label={t("agents.deleteTitle")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(p.name);
+                  }}
+                >
+                  <Trash size={14} />
+                </button>
+              )}
+            </div>
             <div className="agents-card-header">
               <ProfileAvatar
                 name={p.name}
@@ -200,7 +264,14 @@ function Agents({
                 size={36}
               />
               <div className="agents-card-info">
-                <div className="agents-card-name">{p.name}</div>
+                <div className="agents-card-name">
+                  {p.displayName ?? p.name}
+                  {p.name === ceo && (
+                    <span className="agents-card-ceo">
+                      {t("agents.ceoBadge")}
+                    </span>
+                  )}
+                </div>
                 <div className="agents-card-provider">
                   {providerLabel(p.provider)}
                 </div>
