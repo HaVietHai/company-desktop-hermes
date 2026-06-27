@@ -25,6 +25,7 @@ import Memory from "../Memory/Memory";
 import Tools from "../Tools/Tools";
 import Gateway from "../Gateway/Gateway";
 import Office from "../Office/Office";
+import MeetingRoom from "../Meeting/MeetingRoom";
 import Providers from "../Providers/Providers";
 import Schedules from "../Schedules/Schedules";
 import Kanban from "../Kanban/Kanban";
@@ -39,6 +40,7 @@ import {
   Workflow,
   Signal,
   Building,
+  Users,
   KeyRound,
   Timer,
   Kanban as KanbanIcon,
@@ -55,6 +57,7 @@ type View =
   | "discover"
   | "agents"
   | "office"
+  | "meeting"
   | "providers"
   | "skills"
   | "memory"
@@ -68,6 +71,7 @@ const PINNED_NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: string }[] = [
   // "agents" (Profiles) is reached from the sidebar-footer ProfileSwitcher's
   // "Manage profiles" action rather than a top-level nav item.
   { view: "office", icon: Building, labelKey: "navigation.office" },
+  { view: "meeting", icon: Users, labelKey: "navigation.meeting" },
   { view: "kanban", icon: KanbanIcon, labelKey: "navigation.kanban" },
   // "skills" lives under the Discover tab (installed + community), so it's no
   // longer a top-level nav item.
@@ -862,6 +866,12 @@ function Layout({
         {visitedViews.has("office") && (
           <div style={paneStyle("office")}>
             <Office profile={activeProfile} visible={view === "office"} />
+          </div>
+        )}
+
+        {visitedViews.has("meeting") && (
+          <div style={paneStyle("meeting")}>
+            <MeetingRoom profile={activeProfile} visible={view === "meeting"} />
           </div>
         )}
 

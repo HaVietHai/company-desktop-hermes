@@ -42,4 +42,5 @@ export default {
     deleteConfirmAction: "Delete",
     deleting: "Deleting…",
   },
+  meeting: "Meeting Room",
 } as const;

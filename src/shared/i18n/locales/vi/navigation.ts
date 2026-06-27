@@ -42,4 +42,5 @@ export default {
     deleteConfirmAction: "Xóa",
     deleting: "Đang xóa…",
   },
+  meeting: "Phòng Họp",
 } as const;
