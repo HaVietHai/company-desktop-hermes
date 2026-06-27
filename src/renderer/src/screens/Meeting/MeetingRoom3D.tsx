@@ -296,32 +296,43 @@ function Player({
   useFrame((_state, delta) => {
     if (paused) {
       keys.current.clear();
-      return;
-    }
-    const k = keys.current;
-    let dx = 0;
-    let dz = 0;
-    if (k.has("w") || k.has("arrowup")) dz -= 1;
-    if (k.has("s") || k.has("arrowdown")) dz += 1;
-    if (k.has("a") || k.has("arrowleft")) dx -= 1;
-    if (k.has("d") || k.has("arrowright")) dx += 1;
-    if (dx !== 0 || dz !== 0) {
-      const len = Math.hypot(dx, dz);
-      pos.current.x = clamp(pos.current.x + (dx / len) * SPEED * delta, -19, 19);
-      pos.current.z = clamp(pos.current.z + (dz / len) * SPEED * delta, -19, 19);
-      group.current?.position.set(pos.current.x, 0, pos.current.z);
-      posRef.current = { x: pos.current.x, y: 0, z: pos.current.z };
-      const now = performance.now();
-      if (now - lastSent.current > SEND_INTERVAL_MS) {
-        lastSent.current = now;
-        onMove({ x: pos.current.x, y: 0, z: pos.current.z });
+    } else {
+      const k = keys.current;
+      let dx = 0;
+      let dz = 0;
+      if (k.has("w") || k.has("arrowup")) dz -= 1;
+      if (k.has("s") || k.has("arrowdown")) dz += 1;
+      if (k.has("a") || k.has("arrowleft")) dx -= 1;
+      if (k.has("d") || k.has("arrowright")) dx += 1;
+      if (dx !== 0 || dz !== 0) {
+        const len = Math.hypot(dx, dz);
+        pos.current.x = clamp(
+          pos.current.x + (dx / len) * SPEED * delta,
+          -19,
+          19,
+        );
+        pos.current.z = clamp(
+          pos.current.z + (dz / len) * SPEED * delta,
+          -19,
+          19,
+        );
+        posRef.current = { x: pos.current.x, y: 0, z: pos.current.z };
+        const now = performance.now();
+        if (now - lastSent.current > SEND_INTERVAL_MS) {
+          lastSent.current = now;
+          onMove({ x: pos.current.x, y: 0, z: pos.current.z });
+        }
       }
     }
+    // Drive the visual imperatively EVERY frame. The group has no controlled
+    // `position` prop, so a React re-render (e.g. from the near-state change)
+    // can never snap it back to spawn — that was the jitter/flicker bug.
+    group.current?.position.set(pos.current.x, 0, pos.current.z);
   });
 
   return (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    <group ref={group as any} position={[startAt.x, 0, startAt.z]}>
+    <group ref={group as any}>
       <AvatarBody color={color} />
       {!paused && <NameTag name={`${name} ✦`} />}
     </group>
