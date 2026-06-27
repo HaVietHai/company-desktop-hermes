@@ -79,6 +79,14 @@ export class OfficeHubClient {
     this.send({ type: "update-task", id, ...patch });
   }
 
+  grantSkill(memberId: string, skill: string): void {
+    this.send({ type: "grant-skill", memberId, skill });
+  }
+
+  respondGrant(id: string, accept: boolean, reason?: string): void {
+    this.send({ type: "respond-grant", id, accept, reason });
+  }
+
   leave(): void {
     this.send({ type: "leave" });
   }

@@ -7,9 +7,12 @@ import {
   clearMembership,
   type Membership,
 } from "./client-store";
+import { vetSkillGrant } from "./vet";
 import type {
   OfficeRole,
+  OfficeMember,
   ServerMessage,
+  SkillGrant,
   TaskStatus,
   Vec3,
 } from "../../shared/office-hub";
@@ -20,9 +23,34 @@ const JOIN_TIMEOUT_MS = 8000;
 const server = new OfficeHubServer();
 const client = new OfficeHubClient();
 
+// Member-side: who we are on the hub, and which grants this agent has already
+// auto-vetted (so a re-pushed grant list never re-decides the same one).
+let selfMember: OfficeMember | null = null;
+const autoVetted = new Set<string>();
+
 function emit(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) {
     w.webContents.send(channel, payload);
+  }
+}
+
+/**
+ * The member agent autonomously vets each pending grant addressed to it and
+ * responds exactly once (Hermes-core decision seam lives in `vetSkillGrant`).
+ * Already-vetted grants are remembered so a re-pushed list never re-decides.
+ */
+function autoVetGrants(grants: SkillGrant[]): void {
+  if (!selfMember) return;
+  for (const g of grants) {
+    if (
+      g.memberId === selfMember.id &&
+      g.status === "pending" &&
+      !autoVetted.has(g.id)
+    ) {
+      autoVetted.add(g.id);
+      const v = vetSkillGrant(g.skill, selfMember.role);
+      client.respondGrant(g.id, v.accept, v.code);
+    }
   }
 }
 
@@ -38,6 +66,7 @@ export function registerOfficeHubIpc(): void {
         ceoDisplayName: opts.ceoDisplayName,
         onRoster: (r) => emit("office-roster", r),
         onTasks: (tasks) => emit("office-tasks", tasks),
+        onGrants: (grants) => emit("office-grants", grants),
       }),
   );
   ipcMain.handle("office-host-stop", () => {
@@ -76,6 +105,27 @@ export function registerOfficeHubIpc(): void {
   );
   ipcMain.handle("office-task-delete", (_e, id: string) => {
     server.deleteTask(id);
+    return true;
+  });
+  ipcMain.handle("office-host-grants", () => server.hostGrants());
+  ipcMain.handle(
+    "office-grant-skill",
+    (_e, memberId: string, skill: string) => {
+      if (server.isRunning()) server.grantSkill(memberId, skill);
+      else client.grantSkill(memberId, skill);
+      return true;
+    },
+  );
+  ipcMain.handle(
+    "office-respond-grant",
+    (_e, id: string, accept: boolean, reason?: string) => {
+      if (server.isRunning()) server.respondGrant(id, accept, reason);
+      else client.respondGrant(id, accept, reason);
+      return true;
+    },
+  );
+  ipcMain.handle("office-grant-delete", (_e, id: string) => {
+    server.deleteGrant(id);
     return true;
   });
 
@@ -117,15 +167,20 @@ export function registerOfficeHubIpc(): void {
                 token: m.token,
                 displayName: opts.displayName,
               });
+              selfMember = m.self;
               emit("office-self", m.self);
               finish({ ok: true });
             } else if (m.type === "authed") {
+              selfMember = m.self;
               emit("office-self", m.self);
               finish({ ok: true });
             } else if (m.type === "roster") {
               emit("office-roster", m.roster);
             } else if (m.type === "tasks") {
               emit("office-tasks", m.tasks);
+            } else if (m.type === "grants") {
+              emit("office-grants", m.grants);
+              autoVetGrants(m.grants);
             } else if (m.type === "error") {
               finish({ ok: false, error: m.message });
             }
@@ -142,6 +197,8 @@ export function registerOfficeHubIpc(): void {
     client.leave();
     client.disconnect();
     clearMembership();
+    selfMember = null;
+    autoVetted.clear();
     return true;
   });
   ipcMain.handle("office-send-position", (_e, position: Vec3) => {

@@ -54,6 +54,23 @@ export interface Task {
   createdAt: number;
 }
 
+// ── Skill grants (Pha 3) ───────────────────────────────────────────────────
+// The CEO (or a lead) grants a skill to a member; the member's agent
+// autonomously vets it (accept/reject) before it takes effect.
+export type GrantStatus = "pending" | "accepted" | "rejected";
+
+export interface SkillGrant {
+  id: string;
+  /** Member the skill is granted to. */
+  memberId: string;
+  skill: string;
+  status: GrantStatus;
+  /** Stable reason code for the decision (mapped to text by the UI). */
+  reason?: string;
+  grantedBy: string;
+  grantedAt: number;
+}
+
 // ── Wire protocol ────────────────────────────────────────────────────────
 // client → hub
 export type ClientMessage =
@@ -67,6 +84,8 @@ export type ClientMessage =
       status?: TaskStatus;
       progress?: number;
     }
+  | { type: "grant-skill"; memberId: string; skill: string }
+  | { type: "respond-grant"; id: string; accept: boolean; reason?: string }
   | { type: "leave" };
 
 // hub → client
@@ -75,4 +94,5 @@ export type ServerMessage =
   | { type: "authed"; self: OfficeMember }
   | { type: "roster"; roster: RosterSnapshot }
   | { type: "tasks"; tasks: Task[] }
+  | { type: "grants"; grants: SkillGrant[] }
   | { type: "error"; message: string };

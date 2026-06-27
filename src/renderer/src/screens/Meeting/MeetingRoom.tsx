@@ -2,12 +2,14 @@ import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import MeetingRoom3D from "./MeetingRoom3D";
 import TaskBoardModal from "./TaskBoardModal";
+import GrantsModal from "./GrantsModal";
 import { useI18n } from "../../components/useI18n";
 import type {
   OfficeMember,
   OfficeRole,
   RosterSnapshot,
   Task,
+  SkillGrant,
 } from "../../../../shared/office-hub";
 
 interface MeetingRoomProps {
@@ -31,16 +33,20 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [grants, setGrants] = useState<SkillGrant[]>([]);
   const [showBoard, setShowBoard] = useState(false);
+  const [showGrants, setShowGrants] = useState(false);
 
   useEffect(() => {
     const offRoster = window.hermesAPI.onOfficeRoster((r) => setRoster(r));
     const offSelf = window.hermesAPI.onOfficeSelf((s) => setSelf(s));
     const offDisc = window.hermesAPI.onOfficeDisconnected(() => setSelf(null));
     const offTasks = window.hermesAPI.onOfficeTasks((tk) => setTasks(tk));
+    const offGrants = window.hermesAPI.onOfficeGrants((g) => setGrants(g));
     window.hermesAPI.officeHostStatus().then((st) => {
       setHosting(st.running);
       if (st.roster) setRoster(st.roster);
+      if (st.running) window.hermesAPI.officeHostGrants().then(setGrants);
     });
     window.hermesAPI.officeMembership().then((m) => {
       if (m?.displayName) setName(m.displayName);
@@ -50,6 +56,7 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
       offSelf();
       offDisc();
       offTasks();
+      offGrants();
     };
   }, []);
 
@@ -204,7 +211,7 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
           onOpenBoard={() => setShowBoard(true)}
           boardLabel={t("office.meeting.board")}
           nearHint={t("office.meeting.boardNear")}
-          paused={showBoard}
+          paused={showBoard || showGrants}
         />
       </div>
       <aside className="meeting-panel">
@@ -218,6 +225,12 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
               onClick={() => setShowBoard(true)}
             >
               {t("office.meeting.board")}
+            </button>
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowGrants(true)}
+            >
+              {t("office.meeting.grants")}
             </button>
             <button
               className="btn btn-secondary btn-sm"
@@ -313,6 +326,14 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
         open={showBoard}
         onOpenChange={setShowBoard}
         tasks={tasks}
+        members={members}
+        isCeo={isCeo}
+        selfId={selfId}
+      />
+      <GrantsModal
+        open={showGrants}
+        onOpenChange={setShowGrants}
+        grants={grants}
         members={members}
         isCeo={isCeo}
         selfId={selfId}

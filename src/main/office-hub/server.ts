@@ -14,6 +14,7 @@ import {
   verifyMemberToken,
 } from "./tokens";
 import { TaskBoard, tasksFor } from "./tasks";
+import { GrantBoard, grantsFor } from "./grants";
 import type {
   ClientMessage,
   ServerMessage,
@@ -21,6 +22,7 @@ import type {
   RosterSnapshot,
   Task,
   TaskStatus,
+  SkillGrant,
   Vec3,
 } from "../../shared/office-hub";
 
@@ -48,6 +50,8 @@ export class OfficeHubServer {
   private onRoster: ((r: RosterSnapshot) => void) | null = null;
   private board = new TaskBoard();
   private onTasks: ((tasks: Task[]) => void) | null = null;
+  private grantBoard = new GrantBoard();
+  private onGrants: ((grants: SkillGrant[]) => void) | null = null;
 
   isRunning(): boolean {
     return this.wss !== null;
@@ -59,12 +63,14 @@ export class OfficeHubServer {
     ceoDisplayName: string;
     onRoster?: (r: RosterSnapshot) => void;
     onTasks?: (tasks: Task[]) => void;
+    onGrants?: (grants: SkillGrant[]) => void;
   }): { ok: boolean; error?: string } {
     if (this.wss) return { ok: true };
     this.secret = getHubSecret();
     this.roster = new Roster(opts.hostName);
     this.onRoster = opts.onRoster ?? null;
     this.onTasks = opts.onTasks ?? null;
+    this.onGrants = opts.onGrants ?? null;
     // The host machine is the CEO, present without an invite.
     saveMember({ id: CEO_ID, displayName: opts.ceoDisplayName, role: "ceo" });
     this.roster.upsert({
@@ -136,6 +142,45 @@ export class OfficeHubServer {
   /** The host (CEO) view: every task. */
   hostTasks(): Task[] {
     return this.board.all();
+  }
+
+  // ── Skill grants ─────────────────────────────────────────────────────
+  grantSkill(memberId: string, skill: string): SkillGrant {
+    const g = this.grantBoard.grant({ memberId, skill, grantedBy: CEO_ID });
+    this.pushGrants();
+    return g;
+  }
+
+  respondGrant(id: string, accept: boolean, reason?: string): void {
+    this.grantBoard.respond(id, accept, reason);
+    this.pushGrants();
+  }
+
+  deleteGrant(id: string): void {
+    this.grantBoard.remove(id);
+    this.pushGrants();
+  }
+
+  /** The host (CEO) view: every grant. */
+  hostGrants(): SkillGrant[] {
+    return this.grantBoard.all();
+  }
+
+  private pushGrants(): void {
+    if (!this.roster) return;
+    for (const [socket, id] of this.socketMember) {
+      const role = this.roster.get(id)?.role ?? "member";
+      const msg: ServerMessage = {
+        type: "grants",
+        grants: grantsFor(this.grantBoard.all(), id, role),
+      };
+      try {
+        socket.send(JSON.stringify(msg));
+      } catch {
+        /* ignore */
+      }
+    }
+    this.onGrants?.(this.grantBoard.all());
   }
 
   private pushTasks(): void {
@@ -231,6 +276,7 @@ export class OfficeHubServer {
         this.send(socket, { type: "enrolled", token, self: member });
         this.broadcast();
         this.pushTasks();
+        this.pushGrants();
         break;
       }
       case "auth": {
@@ -255,6 +301,7 @@ export class OfficeHubServer {
         this.send(socket, { type: "authed", self: member });
         this.broadcast();
         this.pushTasks();
+        this.pushGrants();
         break;
       }
       case "heartbeat": {
@@ -280,6 +327,30 @@ export class OfficeHubServer {
             progress: msg.progress,
           });
           this.pushTasks();
+        }
+        break;
+      }
+      case "grant-skill": {
+        const id = this.socketMember.get(socket);
+        if (!id) break;
+        const role = this.roster.get(id)?.role ?? "member";
+        if (this.grantBoard.canGrant(role)) {
+          this.grantBoard.grant({
+            memberId: msg.memberId,
+            skill: msg.skill,
+            grantedBy: id,
+          });
+          this.pushGrants();
+        }
+        break;
+      }
+      case "respond-grant": {
+        const id = this.socketMember.get(socket);
+        if (!id) break;
+        const role = this.roster.get(id)?.role ?? "member";
+        if (this.grantBoard.canRespond(msg.id, id, role)) {
+          this.grantBoard.respond(msg.id, msg.accept, msg.reason);
+          this.pushGrants();
         }
         break;
       }

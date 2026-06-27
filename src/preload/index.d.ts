@@ -9,6 +9,7 @@ import type {
   OfficeMembership,
   Task,
   TaskStatus,
+  SkillGrant,
   Vec3,
 } from "../shared/office-hub";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
@@ -686,6 +687,15 @@ interface HermesAPI {
   ) => Promise<boolean>;
   officeTaskDelete: (id: string) => Promise<boolean>;
   onOfficeTasks: (cb: (tasks: Task[]) => void) => () => void;
+  officeHostGrants: () => Promise<SkillGrant[]>;
+  officeGrantSkill: (memberId: string, skill: string) => Promise<boolean>;
+  officeRespondGrant: (
+    id: string,
+    accept: boolean,
+    reason?: string,
+  ) => Promise<boolean>;
+  officeGrantDelete: (id: string) => Promise<boolean>;
+  onOfficeGrants: (cb: (grants: SkillGrant[]) => void) => () => void;
 
   listWallets: (profile?: string) => Promise<ProfileWallet[]>;
   createWallet: (

@@ -10,6 +10,7 @@ import type {
   OfficeMembership,
   Task,
   TaskStatus,
+  SkillGrant,
   Vec3,
 } from "../shared/office-hub";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
@@ -904,6 +905,24 @@ const hermesAPI = {
       cb(t as Task[]);
     ipcRenderer.on("office-tasks", h);
     return () => ipcRenderer.removeListener("office-tasks", h);
+  },
+  officeHostGrants: (): Promise<SkillGrant[]> =>
+    ipcRenderer.invoke("office-host-grants"),
+  officeGrantSkill: (memberId: string, skill: string): Promise<boolean> =>
+    ipcRenderer.invoke("office-grant-skill", memberId, skill),
+  officeRespondGrant: (
+    id: string,
+    accept: boolean,
+    reason?: string,
+  ): Promise<boolean> =>
+    ipcRenderer.invoke("office-respond-grant", id, accept, reason),
+  officeGrantDelete: (id: string): Promise<boolean> =>
+    ipcRenderer.invoke("office-grant-delete", id),
+  onOfficeGrants: (cb: (grants: SkillGrant[]) => void): (() => void) => {
+    const h = (_e: Electron.IpcRendererEvent, g: unknown): void =>
+      cb(g as SkillGrant[]);
+    ipcRenderer.on("office-grants", h);
+    return () => ipcRenderer.removeListener("office-grants", h);
   },
 
   listWallets: (profile?: string): Promise<ProfileWallet[]> =>
