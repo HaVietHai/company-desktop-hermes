@@ -123,7 +123,9 @@ export function registerOfficeHubIpc(): void {
     return true;
   });
   ipcMain.handle("office-send-position", (_e, position: Vec3) => {
-    client.sendPosition(position);
+    // The host moves its own CEO avatar directly; members go through the socket.
+    if (server.isRunning()) server.setHostPosition(position);
+    else client.sendPosition(position);
     return true;
   });
   ipcMain.handle(

@@ -18,6 +18,7 @@ import type {
   ServerMessage,
   OfficeRole,
   RosterSnapshot,
+  Vec3,
 } from "../../shared/office-hub";
 
 interface Invite {
@@ -98,6 +99,12 @@ export class OfficeHubServer {
 
   snapshot(): RosterSnapshot | null {
     return this.roster?.snapshot() ?? null;
+  }
+
+  /** The host (CEO) moves its own avatar — no client connection involved. */
+  setHostPosition(position: Vec3): void {
+    this.roster?.setPosition(CEO_ID, position);
+    this.broadcast();
   }
 
   stop(): void {

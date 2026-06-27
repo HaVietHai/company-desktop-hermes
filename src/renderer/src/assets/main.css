@@ -8170,6 +8170,18 @@ body {
   color: var(--error);
 }
 
+.meeting3d-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
 .agents-create-actions {
   display: flex;
   gap: 8px;

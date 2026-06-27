@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
-import Office3D from "../Office/office3d/Office3D";
-import { profilesToOfficeAgents } from "../Office/office3d/agents";
-import type { OfficeAgent } from "../Office/office3d/core/types";
+import MeetingRoom3D from "./MeetingRoom3D";
 import { useI18n } from "../../components/useI18n";
 import type {
   OfficeMember,
@@ -30,7 +28,6 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     const offRoster = window.hermesAPI.onOfficeRoster((r) => setRoster(r));
@@ -119,16 +116,6 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
   }
 
   const members = roster?.members ?? [];
-  const agents: OfficeAgent[] = profilesToOfficeAgents(
-    members
-      .filter((m) => m.online)
-      .map((m) => ({
-        name: m.id,
-        displayName: m.displayName,
-        model: roleLabel(m.role),
-        gatewayRunning: m.online,
-      })),
-  );
   const selfId = self?.id ?? "ceo";
 
   // ── Lobby (not in a room) ──────────────────────────────────────────────
@@ -202,10 +189,12 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
   return (
     <div className="meeting-room">
       <div className="meeting-stage">
-        <Office3D
-          agents={agents}
-          selectedId={selectedId}
-          onSelectAgent={setSelectedId}
+        <MeetingRoom3D
+          members={members}
+          selfId={selfId}
+          selfName={self?.displayName ?? name.trim() ?? "?"}
+          selfRole={self?.role ?? (hosting ? "ceo" : "member")}
+          onMove={(p) => void window.hermesAPI.officeSendPosition(p)}
         />
       </div>
       <aside className="meeting-panel">
