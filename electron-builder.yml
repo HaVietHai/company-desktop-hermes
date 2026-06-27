@@ -9,6 +9,14 @@ files:
   - "!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
   - "!{.env,.env.*,.npmrc,pnpm-lock.yaml}"
   - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+  # Dev-only / local tooling that must never ship in the packaged app. The
+  # CodeGraph index in particular has volatile SQLite WAL files (.db-shm/.db-wal)
+  # that vanish mid-scan and break packaging.
+  - "!.codegraph/**"
+  - "!.claude/**"
+  - "!andrej-karpathy-skills-main/**"
+  - "!WORK_NOTES.md"
+  - "!.mcp.json"
 asarUnpack:
   - resources/**
   - node_modules/better-sqlite3/build/Release/*.node
