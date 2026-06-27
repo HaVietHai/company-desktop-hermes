@@ -2,6 +2,13 @@ import type { AppLocale } from "../shared/i18n/types";
 import type { Attachment } from "../shared/attachments";
 import type { SessionModelOverride } from "../shared/model-override";
 import type { AgentClass } from "../shared/agentClass";
+import type {
+  OfficeRole,
+  OfficeMember,
+  RosterSnapshot,
+  OfficeMembership,
+  Vec3,
+} from "../shared/office-hub";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
 import type { DesktopSessionLocalError } from "../shared/session-continuation";
 import type {
@@ -642,6 +649,34 @@ interface HermesAPI {
   setCeo: (
     profile: string | null,
   ) => Promise<{ success: boolean; error?: string }>;
+
+  // Meeting Room ("Phòng Họp") — Office Hub
+  officeHostStart: (opts: {
+    port?: number;
+    hostName: string;
+    ceoDisplayName: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  officeHostStop: () => Promise<boolean>;
+  officeHostStatus: () => Promise<{
+    running: boolean;
+    roster: RosterSnapshot | null;
+  }>;
+  officeHostCreateInvite: (role?: OfficeRole) => Promise<string>;
+  officeHostSetRole: (id: string, role: OfficeRole) => Promise<boolean>;
+  officeHostKick: (id: string) => Promise<boolean>;
+  officeJoin: (opts: {
+    address: string;
+    code?: string;
+    displayName: string;
+    machine?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  officeLeave: () => Promise<boolean>;
+  officeSendPosition: (position: Vec3) => Promise<boolean>;
+  officeMembership: () => Promise<OfficeMembership | null>;
+  onOfficeRoster: (cb: (roster: RosterSnapshot) => void) => () => void;
+  onOfficeSelf: (cb: (self: OfficeMember) => void) => () => void;
+  onOfficeDisconnected: (cb: () => void) => () => void;
+
   listWallets: (profile?: string) => Promise<ProfileWallet[]>;
   createWallet: (
     profile?: string,

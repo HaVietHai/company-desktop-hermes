@@ -3,6 +3,13 @@ import type { AppLocale } from "../shared/i18n/types";
 import type { Attachment } from "../shared/attachments";
 import type { SessionModelOverride } from "../shared/model-override";
 import type { AgentClass } from "../shared/agentClass";
+import type {
+  OfficeRole,
+  OfficeMember,
+  RosterSnapshot,
+  OfficeMembership,
+  Vec3,
+} from "../shared/office-hub";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
 import type { DesktopSessionLocalError } from "../shared/session-continuation";
 import type {
@@ -831,6 +838,55 @@ const hermesAPI = {
     profile: string | null,
   ): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke("set-ceo", profile),
+
+  // ── Meeting Room ("Phòng Họp") — Office Hub ──
+  officeHostStart: (opts: {
+    port?: number;
+    hostName: string;
+    ceoDisplayName: string;
+  }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke("office-host-start", opts),
+  officeHostStop: (): Promise<boolean> =>
+    ipcRenderer.invoke("office-host-stop"),
+  officeHostStatus: (): Promise<{
+    running: boolean;
+    roster: RosterSnapshot | null;
+  }> => ipcRenderer.invoke("office-host-status"),
+  officeHostCreateInvite: (role?: OfficeRole): Promise<string> =>
+    ipcRenderer.invoke("office-host-create-invite", role),
+  officeHostSetRole: (id: string, role: OfficeRole): Promise<boolean> =>
+    ipcRenderer.invoke("office-host-set-role", id, role),
+  officeHostKick: (id: string): Promise<boolean> =>
+    ipcRenderer.invoke("office-host-kick", id),
+  officeJoin: (opts: {
+    address: string;
+    code?: string;
+    displayName: string;
+    machine?: string;
+  }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke("office-join", opts),
+  officeLeave: (): Promise<boolean> => ipcRenderer.invoke("office-leave"),
+  officeSendPosition: (position: Vec3): Promise<boolean> =>
+    ipcRenderer.invoke("office-send-position", position),
+  officeMembership: (): Promise<OfficeMembership | null> =>
+    ipcRenderer.invoke("office-membership"),
+  onOfficeRoster: (cb: (roster: RosterSnapshot) => void): (() => void) => {
+    const h = (_e: Electron.IpcRendererEvent, r: unknown): void =>
+      cb(r as RosterSnapshot);
+    ipcRenderer.on("office-roster", h);
+    return () => ipcRenderer.removeListener("office-roster", h);
+  },
+  onOfficeSelf: (cb: (self: OfficeMember) => void): (() => void) => {
+    const h = (_e: Electron.IpcRendererEvent, s: unknown): void =>
+      cb(s as OfficeMember);
+    ipcRenderer.on("office-self", h);
+    return () => ipcRenderer.removeListener("office-self", h);
+  },
+  onOfficeDisconnected: (cb: () => void): (() => void) => {
+    const h = (): void => cb();
+    ipcRenderer.on("office-disconnected", h);
+    return () => ipcRenderer.removeListener("office-disconnected", h);
+  },
 
   listWallets: (profile?: string): Promise<ProfileWallet[]> =>
     ipcRenderer.invoke("list-wallets", profile),

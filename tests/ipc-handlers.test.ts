@@ -8,6 +8,7 @@ const ROOT = join(__dirname, "..");
 const indexSrc = [
   "src/main/ipc/register.ts",
   "src/main/app/updater.ts",
+  "src/main/office-hub/ipc.ts",
 ]
   .map((p) => readFileSync(join(ROOT, p), "utf-8"))
   .join("\n");

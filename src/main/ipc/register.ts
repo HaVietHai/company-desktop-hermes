@@ -54,6 +54,7 @@ import {
   type AgentClass,
 } from "../classes";
 import { getCeo, setCeo } from "../roles";
+import { registerOfficeHubIpc } from "../office-hub/ipc";
 import { createWallet, deleteWallet, importWallet, listWallets, renameWallet } from "../wallet-store";
 import { getTokenBalances } from "../wallet-balances";
 import type { ImportWalletInput } from "../../shared/wallets";
@@ -1480,6 +1481,9 @@ export function registerIpcHandlers(context: IpcContext): void {
   ipcMain.handle("set-ceo", (_event, profile: string | null) =>
     setCeo(profile),
   );
+
+  // Meeting Room ("Phòng Họp") — networked Office Hub presence/command relay.
+  registerOfficeHubIpc();
 
   // Profile wallets are desktop-local and profile-scoped. The renderer only
   // receives public wallet metadata, plus a one-time recovery phrase immediately
