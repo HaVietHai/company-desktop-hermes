@@ -53,7 +53,12 @@ export function setupUpdater({ getMainWindow }: UpdaterDeps): void {
   });
 
   const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
-  if (!app.isPackaged || isPortableBuild) {
+  // Customised fork ("Hermes One" — Vietnamese + extra features). The upstream
+  // auto-updater would replace this build with the official GitHub release and
+  // wipe our changes, so it is disabled by default. Opt back in with
+  // HERMES_ENABLE_UPDATER=1. Update by reinstalling a fresh local build.
+  const updaterDisabled = process.env.HERMES_ENABLE_UPDATER !== "1";
+  if (updaterDisabled || !app.isPackaged || isPortableBuild) {
     autoUpdaterInstance = null;
     ipcMain.handle("check-for-updates", async () => null);
     ipcMain.handle("download-update", () => true);
