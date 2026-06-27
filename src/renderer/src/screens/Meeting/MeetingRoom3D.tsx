@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Html } from "@react-three/drei";
 import type { OfficeMember, OfficeRole, Vec3 } from "../../../../shared/office-hub";
@@ -25,6 +25,7 @@ export default function MeetingRoom3D({
   onMove,
   onOpenBoard,
   boardLabel,
+  nearHint,
 }: {
   members: OfficeMember[];
   selfId: string;
@@ -33,13 +34,21 @@ export default function MeetingRoom3D({
   onMove: (p: Vec3) => void;
   onOpenBoard?: () => void;
   boardLabel?: string;
+  nearHint?: string;
 }): React.JSX.Element {
+  const playerPos = useRef<Vec3>({ x: 0, y: 0, z: 0 });
   return (
     <Canvas camera={{ position: [0, 9, 12], fov: 50 }} shadows>
+      <color attach="background" args={["#0b0e17"]} />
       <ambientLight intensity={0.7} />
       <directionalLight position={[6, 12, 6]} intensity={1.1} castShadow />
       <Floor />
-      <Board onClick={onOpenBoard} label={boardLabel ?? "Board"} />
+      <Board
+        onClick={onOpenBoard}
+        label={boardLabel ?? "Board"}
+        nearHint={nearHint}
+        playerPos={playerPos}
+      />
       {members
         .filter((m) => m.id !== selfId && m.online)
         .map((m) => (
@@ -55,6 +64,7 @@ export default function MeetingRoom3D({
         color={ROLE_COLOR[selfRole]}
         name={selfName}
         onMove={onMove}
+        posRef={playerPos}
       />
       <OrbitControls
         enablePan={false}
@@ -67,22 +77,40 @@ export default function MeetingRoom3D({
   );
 }
 
+const BOARD_POS = { x: 0, z: -11 };
+const INTERACT_RANGE = 4; // must walk within this distance to interact
+
 function Board({
   onClick,
   label,
+  nearHint,
+  playerPos,
 }: {
   onClick?: () => void;
   label: string;
+  nearHint?: string;
+  playerPos: React.MutableRefObject<Vec3>;
 }): React.JSX.Element {
+  const [near, setNear] = useState(false);
+
+  useFrame(() => {
+    const d = Math.hypot(
+      playerPos.current.x - BOARD_POS.x,
+      playerPos.current.z - BOARD_POS.z,
+    );
+    const isNear = d < INTERACT_RANGE;
+    if (isNear !== near) setNear(isNear); // re-render only on threshold crossing
+  });
+
   return (
-    <group position={[0, 1.6, -11]}>
+    <group position={[0, 1.6, BOARD_POS.z]}>
       <mesh
         onClick={(e) => {
           e.stopPropagation();
-          onClick?.();
+          if (near) onClick?.();
         }}
         onPointerOver={() => {
-          document.body.style.cursor = "pointer";
+          if (near) document.body.style.cursor = "pointer";
         }}
         onPointerOut={() => {
           document.body.style.cursor = "default";
@@ -90,11 +118,22 @@ function Board({
         castShadow
       >
         <boxGeometry args={[7, 3.2, 0.2]} />
-        <meshStandardMaterial color="#e8edf5" />
+        <meshStandardMaterial
+          color={near ? "#ffffff" : "#aeb4c2"}
+          emissive={near ? "#3b82f6" : "#000000"}
+          emissiveIntensity={near ? 0.3 : 0}
+        />
       </mesh>
       <Html position={[0, 0, 0.12]} center distanceFactor={16} occlude={false}>
-        <div className="board3d-label">📋 {label}</div>
+        <div className={`board3d-label ${near ? "near" : ""}`}>
+          📋 {label} {near ? "" : "🔒"}
+        </div>
       </Html>
+      {near && nearHint && (
+        <Html position={[0, -2.1, 0]} center distanceFactor={16}>
+          <div className="board3d-hint">{nearHint}</div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -151,16 +190,22 @@ function Player({
   color,
   name,
   onMove,
+  posRef,
 }: {
   startAt: Vec3;
   color: string;
   name: string;
   onMove: (p: Vec3) => void;
+  posRef: React.MutableRefObject<Vec3>;
 }): React.JSX.Element {
   const group = useRef<{ position: { x: number; z: number; set: (x: number, y: number, z: number) => void } } | null>(null);
   const keys = useRef<Set<string>>(new Set());
   const lastSent = useRef(0);
   const pos = useRef({ x: startAt.x, z: startAt.z });
+
+  useEffect(() => {
+    posRef.current = { x: startAt.x, y: 0, z: startAt.z };
+  }, [startAt, posRef]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent): void => {
@@ -193,6 +238,7 @@ function Player({
       pos.current.x = clamp(pos.current.x + (dx / len) * SPEED * delta, -19, 19);
       pos.current.z = clamp(pos.current.z + (dz / len) * SPEED * delta, -19, 19);
       group.current?.position.set(pos.current.x, 0, pos.current.z);
+      posRef.current = { x: pos.current.x, y: 0, z: pos.current.z };
       const now = performance.now();
       if (now - lastSent.current > SEND_INTERVAL_MS) {
         lastSent.current = now;

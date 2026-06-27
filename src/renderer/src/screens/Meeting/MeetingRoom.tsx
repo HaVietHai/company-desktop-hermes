@@ -203,6 +203,7 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
           onMove={(p) => void window.hermesAPI.officeSendPosition(p)}
           onOpenBoard={() => setShowBoard(true)}
           boardLabel={t("office.meeting.board")}
+          nearHint={t("office.meeting.boardNear")}
         />
       </div>
       <aside className="meeting-panel">

@@ -95,5 +95,6 @@ export default {
     statusTodo: "To do",
     statusDoing: "In progress",
     statusDone: "Done",
+    boardNear: "Click to open",
   },
 } as const;

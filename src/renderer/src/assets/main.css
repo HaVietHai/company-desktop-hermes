@@ -7990,7 +7990,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 760px;
+  width: 100%;
 }
 
 .meeting-lobby-cards {
@@ -8194,6 +8194,24 @@ body {
   background: rgba(255, 255, 255, 0.92);
   padding: 4px 10px;
   border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.7;
+}
+
+.board3d-label.near {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.board3d-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent, #3b82f6);
+  padding: 4px 12px;
+  border-radius: 14px;
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
