@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useMemo } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Html } from "@react-three/drei";
 import type {
@@ -51,6 +51,10 @@ export default function MeetingRoom3D({
 }): React.JSX.Element {
   const playerPos = useRef<Vec3>({ x: 0, y: 0, z: 0 });
   const [nearBoard, setNearBoard] = useState(false);
+  // Stable spawn — spawnFor() returns a fresh object each call; inlining it in
+  // JSX would hand Player a new `startAt` every render, re-firing its init
+  // effect and resetting posRef → the near-state flicker. Memo keeps it stable.
+  const spawn = useMemo(() => spawnFor(selfId), [selfId]);
   // Stable refs so the keydown listener never needs re-binding.
   const state = useRef({ near: false, paused, onOpen: onOpenBoard });
   state.current = { near: nearBoard, paused, onOpen: onOpenBoard };
@@ -94,7 +98,7 @@ export default function MeetingRoom3D({
           />
         ))}
       <Player
-        startAt={spawnFor(selfId)}
+        startAt={spawn}
         color={ROLE_COLOR[selfRole]}
         name={selfName}
         onMove={onMove}
