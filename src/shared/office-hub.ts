@@ -39,6 +39,21 @@ export interface OfficeMembership {
   displayName: string;
 }
 
+// ── Tasks ────────────────────────────────────────────────────────────────
+export type TaskStatus = "todo" | "doing" | "done";
+
+export interface Task {
+  id: string;
+  title: string;
+  /** Member ids this task is assigned to (shared when more than one). */
+  assignees: string[];
+  status: TaskStatus;
+  /** 0–100. */
+  progress: number;
+  createdBy: string;
+  createdAt: number;
+}
+
 // ── Wire protocol ────────────────────────────────────────────────────────
 // client → hub
 export type ClientMessage =
@@ -46,6 +61,12 @@ export type ClientMessage =
   | { type: "auth"; token: string }
   | { type: "heartbeat" }
   | { type: "position"; position: Vec3 }
+  | {
+      type: "update-task";
+      id: string;
+      status?: TaskStatus;
+      progress?: number;
+    }
   | { type: "leave" };
 
 // hub → client
@@ -53,4 +74,5 @@ export type ServerMessage =
   | { type: "enrolled"; token: string; self: OfficeMember }
   | { type: "authed"; self: OfficeMember }
   | { type: "roster"; roster: RosterSnapshot }
+  | { type: "tasks"; tasks: Task[] }
   | { type: "error"; message: string };

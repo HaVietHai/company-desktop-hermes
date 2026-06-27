@@ -7,6 +7,8 @@ import type {
   OfficeMember,
   RosterSnapshot,
   OfficeMembership,
+  Task,
+  TaskStatus,
   Vec3,
 } from "../shared/office-hub";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
@@ -676,6 +678,14 @@ interface HermesAPI {
   onOfficeRoster: (cb: (roster: RosterSnapshot) => void) => () => void;
   onOfficeSelf: (cb: (self: OfficeMember) => void) => () => void;
   onOfficeDisconnected: (cb: () => void) => () => void;
+  officeHostTasks: () => Promise<Task[]>;
+  officeTaskCreate: (title: string, assignees: string[]) => Promise<Task>;
+  officeTaskUpdate: (
+    id: string,
+    patch: { status?: TaskStatus; progress?: number },
+  ) => Promise<boolean>;
+  officeTaskDelete: (id: string) => Promise<boolean>;
+  onOfficeTasks: (cb: (tasks: Task[]) => void) => () => void;
 
   listWallets: (profile?: string) => Promise<ProfileWallet[]>;
   createWallet: (

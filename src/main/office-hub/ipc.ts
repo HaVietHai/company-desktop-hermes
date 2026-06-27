@@ -10,6 +10,7 @@ import {
 import type {
   OfficeRole,
   ServerMessage,
+  TaskStatus,
   Vec3,
 } from "../../shared/office-hub";
 
@@ -36,6 +37,7 @@ export function registerOfficeHubIpc(): void {
         hostName: opts.hostName,
         ceoDisplayName: opts.ceoDisplayName,
         onRoster: (r) => emit("office-roster", r),
+        onTasks: (tasks) => emit("office-tasks", tasks),
       }),
   );
   ipcMain.handle("office-host-stop", () => {
@@ -56,6 +58,24 @@ export function registerOfficeHubIpc(): void {
   });
   ipcMain.handle("office-host-kick", (_e, id: string) => {
     server.kick(id);
+    return true;
+  });
+  ipcMain.handle("office-host-tasks", () => server.hostTasks());
+  ipcMain.handle(
+    "office-task-create",
+    (_e, title: string, assignees: string[]) =>
+      server.createTask(title, assignees),
+  );
+  ipcMain.handle(
+    "office-task-update",
+    (_e, id: string, patch: { status?: TaskStatus; progress?: number }) => {
+      if (server.isRunning()) server.updateTask(id, patch);
+      else client.updateTask(id, patch);
+      return true;
+    },
+  );
+  ipcMain.handle("office-task-delete", (_e, id: string) => {
+    server.deleteTask(id);
     return true;
   });
 
@@ -104,6 +124,8 @@ export function registerOfficeHubIpc(): void {
               finish({ ok: true });
             } else if (m.type === "roster") {
               emit("office-roster", m.roster);
+            } else if (m.type === "tasks") {
+              emit("office-tasks", m.tasks);
             } else if (m.type === "error") {
               finish({ ok: false, error: m.message });
             }

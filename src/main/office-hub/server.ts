@@ -13,11 +13,14 @@ import {
   signMemberToken,
   verifyMemberToken,
 } from "./tokens";
+import { TaskBoard, tasksFor } from "./tasks";
 import type {
   ClientMessage,
   ServerMessage,
   OfficeRole,
   RosterSnapshot,
+  Task,
+  TaskStatus,
   Vec3,
 } from "../../shared/office-hub";
 
@@ -43,6 +46,8 @@ export class OfficeHubServer {
   private socketMember = new Map<WebSocket, string>();
   private sweep: NodeJS.Timeout | null = null;
   private onRoster: ((r: RosterSnapshot) => void) | null = null;
+  private board = new TaskBoard();
+  private onTasks: ((tasks: Task[]) => void) | null = null;
 
   isRunning(): boolean {
     return this.wss !== null;
@@ -53,11 +58,13 @@ export class OfficeHubServer {
     hostName: string;
     ceoDisplayName: string;
     onRoster?: (r: RosterSnapshot) => void;
+    onTasks?: (tasks: Task[]) => void;
   }): { ok: boolean; error?: string } {
     if (this.wss) return { ok: true };
     this.secret = getHubSecret();
     this.roster = new Roster(opts.hostName);
     this.onRoster = opts.onRoster ?? null;
+    this.onTasks = opts.onTasks ?? null;
     // The host machine is the CEO, present without an invite.
     saveMember({ id: CEO_ID, displayName: opts.ceoDisplayName, role: "ceo" });
     this.roster.upsert({
@@ -105,6 +112,47 @@ export class OfficeHubServer {
   setHostPosition(position: Vec3): void {
     this.roster?.setPosition(CEO_ID, position);
     this.broadcast();
+  }
+
+  createTask(title: string, assignees: string[]): Task {
+    const t = this.board.create({ title, assignees, createdBy: CEO_ID });
+    this.pushTasks();
+    return t;
+  }
+
+  updateTask(
+    id: string,
+    patch: { status?: TaskStatus; progress?: number },
+  ): void {
+    this.board.update(id, patch);
+    this.pushTasks();
+  }
+
+  deleteTask(id: string): void {
+    this.board.remove(id);
+    this.pushTasks();
+  }
+
+  /** The host (CEO) view: every task. */
+  hostTasks(): Task[] {
+    return this.board.all();
+  }
+
+  private pushTasks(): void {
+    if (!this.roster) return;
+    for (const [socket, id] of this.socketMember) {
+      const role = this.roster.get(id)?.role ?? "member";
+      const msg: ServerMessage = {
+        type: "tasks",
+        tasks: tasksFor(this.board.all(), id, role),
+      };
+      try {
+        socket.send(JSON.stringify(msg));
+      } catch {
+        /* ignore */
+      }
+    }
+    this.onTasks?.(this.board.all());
   }
 
   stop(): void {
@@ -182,6 +230,7 @@ export class OfficeHubServer {
         });
         this.send(socket, { type: "enrolled", token, self: member });
         this.broadcast();
+        this.pushTasks();
         break;
       }
       case "auth": {
@@ -205,6 +254,7 @@ export class OfficeHubServer {
         this.socketMember.set(socket, stored.id);
         this.send(socket, { type: "authed", self: member });
         this.broadcast();
+        this.pushTasks();
         break;
       }
       case "heartbeat": {
@@ -217,6 +267,19 @@ export class OfficeHubServer {
         if (id) {
           this.roster.setPosition(id, msg.position);
           this.broadcast();
+        }
+        break;
+      }
+      case "update-task": {
+        const id = this.socketMember.get(socket);
+        if (!id) break;
+        const role = this.roster.get(id)?.role ?? "member";
+        if (this.board.canUpdate(msg.id, id, role)) {
+          this.board.update(msg.id, {
+            status: msg.status,
+            progress: msg.progress,
+          });
+          this.pushTasks();
         }
         break;
       }

@@ -2,6 +2,7 @@ import WebSocket from "ws";
 import type {
   ClientMessage,
   ServerMessage,
+  TaskStatus,
   Vec3,
 } from "../../shared/office-hub";
 
@@ -69,6 +70,13 @@ export class OfficeHubClient {
 
   sendPosition(position: Vec3): void {
     this.send({ type: "position", position });
+  }
+
+  updateTask(
+    id: string,
+    patch: { status?: TaskStatus; progress?: number },
+  ): void {
+    this.send({ type: "update-task", id, ...patch });
   }
 
   leave(): void {

@@ -8182,6 +8182,144 @@ body {
   user-select: none;
 }
 
+.meeting-head-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.board3d-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2433;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 4px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Task board ("whiteboard") modal */
+.board-modal {
+  width: min(680px, 92vw);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.board-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.board-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.board-assign {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.board-assignees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.board-assignee {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.board-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.board-note {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--bg-tertiary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.board-note-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.board-note-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.board-progress {
+  height: 6px;
+  background: var(--bg-secondary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.board-progress-bar {
+  height: 100%;
+  background: var(--accent);
+}
+
+.board-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.board-status {
+  width: auto;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+.board-pct {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.board-del {
+  padding: 2px 4px;
+}
+
+.board-note-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .agents-create-actions {
   display: flex;
   gap: 8px;

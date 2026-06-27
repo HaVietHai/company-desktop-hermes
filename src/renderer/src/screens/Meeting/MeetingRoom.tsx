@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import MeetingRoom3D from "./MeetingRoom3D";
+import TaskBoardModal from "./TaskBoardModal";
 import { useI18n } from "../../components/useI18n";
 import type {
   OfficeMember,
   OfficeRole,
   RosterSnapshot,
+  Task,
 } from "../../../../shared/office-hub";
 
 interface MeetingRoomProps {
@@ -28,11 +30,14 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [showBoard, setShowBoard] = useState(false);
 
   useEffect(() => {
     const offRoster = window.hermesAPI.onOfficeRoster((r) => setRoster(r));
     const offSelf = window.hermesAPI.onOfficeSelf((s) => setSelf(s));
     const offDisc = window.hermesAPI.onOfficeDisconnected(() => setSelf(null));
+    const offTasks = window.hermesAPI.onOfficeTasks((tk) => setTasks(tk));
     window.hermesAPI.officeHostStatus().then((st) => {
       setHosting(st.running);
       if (st.roster) setRoster(st.roster);
@@ -44,6 +49,7 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
       offRoster();
       offSelf();
       offDisc();
+      offTasks();
     };
   }, []);
 
@@ -195,6 +201,8 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
           selfName={self?.displayName ?? name.trim() ?? "?"}
           selfRole={self?.role ?? (hosting ? "ceo" : "member")}
           onMove={(p) => void window.hermesAPI.officeSendPosition(p)}
+          onOpenBoard={() => setShowBoard(true)}
+          boardLabel={t("office.meeting.board")}
         />
       </div>
       <aside className="meeting-panel">
@@ -202,14 +210,22 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
           <span className="meeting-panel-title">
             {t("office.meeting.rosterTitle")}
           </span>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={hosting ? handleStopHost : handleLeave}
-          >
-            {hosting
-              ? t("office.meeting.stopHost")
-              : t("office.meeting.leave")}
-          </button>
+          <div className="meeting-head-actions">
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowBoard(true)}
+            >
+              {t("office.meeting.board")}
+            </button>
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={hosting ? handleStopHost : handleLeave}
+            >
+              {hosting
+                ? t("office.meeting.stopHost")
+                : t("office.meeting.leave")}
+            </button>
+          </div>
         </div>
 
         {isCeo && (
@@ -291,6 +307,14 @@ function MeetingRoom({ profile }: MeetingRoomProps): React.JSX.Element {
           )}
         </div>
       </aside>
+      <TaskBoardModal
+        open={showBoard}
+        onOpenChange={setShowBoard}
+        tasks={tasks}
+        members={members}
+        isCeo={isCeo}
+        selfId={selfId}
+      />
     </div>
   );
 }

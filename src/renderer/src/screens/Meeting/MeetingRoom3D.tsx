@@ -23,18 +23,23 @@ export default function MeetingRoom3D({
   selfName,
   selfRole,
   onMove,
+  onOpenBoard,
+  boardLabel,
 }: {
   members: OfficeMember[];
   selfId: string;
   selfName: string;
   selfRole: OfficeRole;
   onMove: (p: Vec3) => void;
+  onOpenBoard?: () => void;
+  boardLabel?: string;
 }): React.JSX.Element {
   return (
     <Canvas camera={{ position: [0, 9, 12], fov: 50 }} shadows>
       <ambientLight intensity={0.7} />
       <directionalLight position={[6, 12, 6]} intensity={1.1} castShadow />
       <Floor />
+      <Board onClick={onOpenBoard} label={boardLabel ?? "Board"} />
       {members
         .filter((m) => m.id !== selfId && m.online)
         .map((m) => (
@@ -59,6 +64,38 @@ export default function MeetingRoom3D({
         target={[0, 0.8, 0]}
       />
     </Canvas>
+  );
+}
+
+function Board({
+  onClick,
+  label,
+}: {
+  onClick?: () => void;
+  label: string;
+}): React.JSX.Element {
+  return (
+    <group position={[0, 1.6, -11]}>
+      <mesh
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick?.();
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "default";
+        }}
+        castShadow
+      >
+        <boxGeometry args={[7, 3.2, 0.2]} />
+        <meshStandardMaterial color="#e8edf5" />
+      </mesh>
+      <Html position={[0, 0, 0.12]} center distanceFactor={16} occlude={false}>
+        <div className="board3d-label">📋 {label}</div>
+      </Html>
+    </group>
   );
 }
 

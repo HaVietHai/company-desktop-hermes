@@ -8,6 +8,8 @@ import type {
   OfficeMember,
   RosterSnapshot,
   OfficeMembership,
+  Task,
+  TaskStatus,
   Vec3,
 } from "../shared/office-hub";
 import type { DesktopSessionContinuationItem } from "../shared/session-continuation";
@@ -886,6 +888,22 @@ const hermesAPI = {
     const h = (): void => cb();
     ipcRenderer.on("office-disconnected", h);
     return () => ipcRenderer.removeListener("office-disconnected", h);
+  },
+  officeHostTasks: (): Promise<Task[]> =>
+    ipcRenderer.invoke("office-host-tasks"),
+  officeTaskCreate: (title: string, assignees: string[]): Promise<Task> =>
+    ipcRenderer.invoke("office-task-create", title, assignees),
+  officeTaskUpdate: (
+    id: string,
+    patch: { status?: TaskStatus; progress?: number },
+  ): Promise<boolean> => ipcRenderer.invoke("office-task-update", id, patch),
+  officeTaskDelete: (id: string): Promise<boolean> =>
+    ipcRenderer.invoke("office-task-delete", id),
+  onOfficeTasks: (cb: (tasks: Task[]) => void): (() => void) => {
+    const h = (_e: Electron.IpcRendererEvent, t: unknown): void =>
+      cb(t as Task[]);
+    ipcRenderer.on("office-tasks", h);
+    return () => ipcRenderer.removeListener("office-tasks", h);
   },
 
   listWallets: (profile?: string): Promise<ProfileWallet[]> =>
